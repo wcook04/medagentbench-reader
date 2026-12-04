@@ -370,6 +370,7 @@ a.term:hover, a.term:focus-visible { color: var(--ink); text-decoration-color: v
   main { padding-top: 28px; }
 }
 @media (max-width: 720px) {
+  .lockup__detail { display: none; }
   body { font-size: 1.0625rem; }
   .top__link { display: none; }
   .top__link.top__toc { display: inline-block; }
@@ -405,6 +406,14 @@ a.term:hover, a.term:focus-visible { color: var(--ink); text-decoration-color: v
   .tbl--main th, .tbl--main thead th:not(.num) { width: auto; }
 }
 /* ---- print: the typeset PDF made by site/make_pdf.py. A4, one column, light colours, every run shown. */
+/* The short article uses the study's text column without the contents sidebar. */
+.brief { width: min(var(--col), 100% - 32px); margin: 0 auto; }
+.brief .head { margin-bottom: 24px; }
+.brief .tbl th { min-width: 0; }
+.brief .tbl .num { padding: 9px 0 9px 12px; }
+.brief-end { margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--rule); }
+.brief-end nav { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-bottom: 14px; font: 500 var(--t-small)/1.45 var(--font-sans); }
+.brief-end .note { max-width: none; }
 .print-only { display: none; }
 @media print {
   @page { size: A4; margin: 19mm 22mm 20mm 22mm; }
@@ -414,6 +423,13 @@ a.term:hover, a.term:focus-visible { color: var(--ink); text-decoration-color: v
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .top, .toc, .theme, .skip, .actions, .casetabs, .map__bar, .map__panel, .term-tip, .foot { display: none !important; }
   .print-only { display: block; }
+  .brief { width: 100%; }
+  .brief .head, .brief p { margin-bottom: 10pt; }
+  .brief h2 { margin: 16pt 0 8pt; }
+  .brief .tablewrap { margin: 12pt 0; }
+  .brief-end { margin-top: 14pt; padding-top: 10pt; }
+  .brief-end nav, .brief .download { display: none; }
+  .brief-end a, .brief p a { text-decoration: underline; }
   .layout { display: block; max-width: none; padding: 0; }
   main { padding: 0; }
   h1 { font-size: 27px; }

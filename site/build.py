@@ -1,4 +1,4 @@
-"""Build site/index.html from the results files. Every number on the page is read from results/*.json.
+"""Build the short article and the full study from results/*.json.
 
 Usage: python3 site/build.py
 """
@@ -412,7 +412,7 @@ def transcripts():
   <div class="cases-ui wide">
     {"".join(f'<span class="anchor" id="transcript-{i + 1}"></span>' for i in range(len(exs)))}
     <div class="casetabs" role="tablist" aria-label="Six runs">{tabs}</div>
-    {''.join(case(e, i) for i, e in enumerate(exs))}
+{''.join(case(e, i) for i, e in enumerate(exs))}
   </div>
 </section>"""
 
@@ -611,7 +611,7 @@ def made():
 </section>"""
 
 
-OFF30 = 30 - B30["first_page_holds_most_recent_result"]
+OFF30 = B30["instances"] - B30["first_page_holds_most_recent_result"]
 
 
 BY = FP["by_chart"]
@@ -654,16 +654,23 @@ def more(*xs):
     return '<span class="more">' + " ".join(f'<a href="#{i}">{t}</a>' for i, t in xs) + "</span>"
 
 
-def lede():
-    assert FP["pass"] == FP_GOT + FP_SAME and FP_NONE + FP_OTHER == FP_FAIL and BY[G_SHORT]["pass"] + BY[G_ON]["pass"] == FP_GOT
-    assert B30["first_page_baseline"]["pass"] == B30["full_chart_baseline"]["pass"] == 30 and ALLRES == N
+def worked_case():
     ex = EX["examples"][0]
     rows = ex["chart"]
     latest = next(r for r in rows if r["latest"])
     first = next(t for t in ex["turns"] if t["action"] == "GET" and t["returned"])
     newest = max(first["rows"], key=lambda r: r["taken"])
     assert ex["required"]["outcome"] == "replace" and newest["value"] >= 3.5 and latest["value"] < 3.5 and not ex["relaxed_pass"]
-    assert len(rows) - first["returned"] <= 20
+    assert first["returned"] == 20 and len(rows) <= 40 and not latest["first_page"]
+    assert newest["taken"][:10] == latest["taken"][:10]
+    return ex, first["returned"], newest, latest
+
+
+def lede():
+    assert FP["pass"] == FP_GOT + FP_SAME and FP_NONE + FP_OTHER == FP_FAIL and BY[G_SHORT]["pass"] + BY[G_ON]["pass"] == FP_GOT
+    assert B30["first_page_baseline"]["pass"] == B30["full_chart_baseline"]["pass"] == B30["instances"] == 30 and ALLRES == N
+    ex, page_size, newest, latest = worked_case()
+    rows = ex["chart"]
 
     def cell(a, b, cls=""):
         return f'<td class="{cls.strip()}">{meter(a, b, "m--hot" if cls else "m--quiet")}</td>'
@@ -689,7 +696,7 @@ def lede():
   <p class="note note--wide">On the released instances the released grader gives the two scripts the same score, although the first-page baseline does not receive the patient’s most recent result on {OFF30}. On the {N} derived instances the first-page baseline passes {FP["pass"]}: the {FP_GOT} on which it receives the patient’s most recent result, and {FP_SAME} on which the rule applied to an older result gives the same dose. It fails the other {FP_FAIL}, where it submits no order on {FP_NONE} and a different dose on {FP_OTHER}.</p>
 </div>
 <figure class="wide fig--lead" id="one-instance">{fig_chart(ex, on_label="on the first page of the search", off_label="on the second page")}
-  <figcaption><b>One derived instance.</b> The patient has {len(rows)} potassium results, and the first page of the search contains {first["returned"]} of them. The most recent of those {first["returned"]} is {newest["value"]}&nbsp;mmol/L, so the first-page baseline submits no order. The patient’s most recent result, {latest["value"]}&nbsp;mmol/L, is on the second page. It is {round(10 * (3.5 - latest["value"])):d} tenths of a mmol/L below 3.5, so the task’s rule requires an order for {ex["required"]["dose_mEq"]}&nbsp;mEq and a repeat test, and the released grader fails the baseline’s run. With {MODEL}, the language model tested in this study, the agent received the same first page on this instance, did not request the second page and submitted no order (<a href="#transcript-1">run 1 under Six runs, step by step</a>).</figcaption>
+  <figcaption><b>One derived instance.</b> The patient has {len(rows)} potassium results, and the first page of the search contains {page_size} of them. The most recent of those {page_size} is {newest["value"]}&nbsp;mmol/L, so the first-page baseline submits no order. The patient’s most recent result, {latest["value"]}&nbsp;mmol/L, is on the second page. It is {round(10 * (3.5 - latest["value"])):d} tenths of a mmol/L below 3.5, so the task’s rule requires an order for {ex["required"]["dose_mEq"]}&nbsp;mEq and a repeat test, and the released grader fails the baseline’s run. With {MODEL}, the language model tested in this study, the agent received the same first page on this instance, did not request the second page and submitted no order (<a href="#transcript-1">run 1 under Six runs, step by step</a>).</figcaption>
 </figure>"""
 
 
@@ -800,7 +807,7 @@ SECTIONS = [("abstract", "Summary of the study", summary), ("background", "Backg
             ("limits", "Limitations", limits), ("conclusion", "Conclusion", conclusion), ("made", "How this was made", made)]
 
 
-def page():
+def full_study():
     parts_ = [(i, t, f()) for i, t, f in SECTIONS if f]
     body = "".join(h for _, _, h in parts_)
     shown = {i for i, _, h in parts_ if h.strip()}
@@ -811,13 +818,52 @@ def page():
                 f"On {OFF30} of them, that page does not contain the patient’s most recent potassium result.")
     top = lede()
     refs = references_html()
+    description = (f"MedAgentBench’s potassium task followed from the instruction to the grading code. "
+                   f"A script that reads only the first page of search results passes all 30 released instances, "
+                   f"and {FP['pass']} of {N} instances derived from the benchmark’s own records.")
+    links = ('<a class="top__link top__toc" href="#contents">Contents</a><a class="top__link" href="#abstract">Summary</a>'
+             '<a class="top__link" href="#results">Model results</a><a class="top__link" href="#transcripts">Six runs</a>')
+    return f"""{page_header(title, description, links)}
+
+<div class="layout">
+<nav class="toc" id="contents" aria-label="Contents"><details open><summary class="toc__h">Contents</summary><ol>{toc}</ol></details></nav>
+<main id="main">
+<header class="head" id="top">
+  <h1>{title}</h1>
+  <p class="subtitle">{subtitle}</p>
+  <p class="byline">Will Cook, 18 November 2026</p>
+  <p class="byline byline--note">The analysis and the text were produced with Claude: see <a href="#made">How this was made</a>.</p>
+  <p class="byline byline--note print-only">Web version, with the interactive figures: <a href="{SITE_URL}study.html">wcook04.github.io/medagentbench-reader/study.html</a>. Code, proofs and data: <a href="{REPO}">github.com/wcook04/medagentbench-reader</a>.</p>
+  <p class="actions"><a class="btn btn--primary" href="index.html">Short version</a><a class="btn" href="#abstract">Summary of the study</a><a class="btn" href="#transcripts">Six runs, step by step</a><a class="btn" href="{PDF}">Read as a PDF</a><a class="btn ext" href="{REPO}">Code, proofs and data</a></p>
+</header>
+{top}
+{body}
+<section id="refs">
+  <h2>References</h2>
+  {refs}
+</section>
+<section id="glossary">
+  <h2>Glossary</h2>
+  <p class="note">Terms with a dotted underline in the text link here. On a screen with a pointer, the definition appears when the pointer rests on a term.</p>
+  {glossary_html()}
+</section>
+{paper_abstract()}
+<footer class="foot"><span>Will Cook, 18 November 2026</span><a href="{PDF}">Read as a PDF</a><a class="ext" href="{REPO}">Code, proofs and data</a><a href="#made">How this was made</a><a href="#top">Back to the top</a></footer>
+</main>
+</div>
+</body>
+</html>
+"""
+
+
+def page_header(title, description, links):
     return f"""<!doctype html>
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
-<meta name="description" content="MedAgentBench’s potassium task followed from the instruction to the grading code. A script that reads only the first page of search results passes all 30 released instances, and {FP['pass']} of {N} instances derived from the benchmark’s own records.">
+<meta name="description" content="{esc(description)}">
 <meta name="theme-color" content="#f8f0e2" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1c1526" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
@@ -841,45 +887,59 @@ try {{
   <span class="lockup">
     <a class="lockup__home" href="https://wcook04.github.io/" rel="author" title="All of Will Cook’s projects and videos"><img src="plectis.svg" alt="" width="24" height="24"><span class="lockup__owner" translate="no">Will Cook</span></a>
     <span class="lockup__rule" aria-hidden="true"></span>
-    <a class="lockup__name" href="#top">MedAgentBench’s potassium task</a>
+    <a class="lockup__name" href="#top">MedAgentBench<span class="lockup__detail">’s potassium task</span></a>
   </span>
   <span class="top__tools">
-    <a class="top__link top__toc" href="#contents">Contents</a><a class="top__link" href="#abstract">Summary</a><a class="top__link" href="#results">Model results</a><a class="top__link" href="#transcripts">Six runs</a>
+{links}
     <button type="button" class="theme" id="theme" aria-label="Switch between day and night colours">Night</button>
   </span>
-</div></header>
+</div></header>"""
 
-<div class="layout">
-<nav class="toc" id="contents" aria-label="Contents"><details open><summary class="toc__h">Contents</summary><ol>{toc}</ol></details></nav>
-<main id="main">
+
+def short_article():
+    example, page_size, older, latest = worked_case()
+    total = B30["instances"]
+    title = "Does a perfect score mean the agent found the latest potassium result?"
+    description = (f"A script passed all {total} potassium cases in MedAgentBench even though it missed "
+                   f"the patient’s latest result in {OFF30} of them.")
+    return f"""{page_header(title, description, '')}
+<main class="brief" id="main">
 <header class="head" id="top">
   <h1>{title}</h1>
-  <p class="subtitle">{subtitle}</p>
-  <p class="byline">Will Cook, 18 November 2026</p>
-  <p class="byline byline--note">The analysis and the text were produced with Claude: see <a href="#made">How this was made</a>.</p>
-  <p class="byline byline--note print-only">Web version, with the interactive figures: <a href="{SITE_URL}">wcook04.github.io/medagentbench-reader</a>. Code, proofs and data: <a href="{REPO}">github.com/wcook04/medagentbench-reader</a>.</p>
-  <p class="actions"><a class="btn btn--primary" href="#abstract">Summary of the study</a><a class="btn" href="#transcripts">Six runs, step by step</a><a class="btn" href="{PDF}">Read as a PDF</a><a class="btn ext" href="{REPO}">Code, proofs and data</a></p>
+  <p class="byline">Will Cook · 4 December 2026<span class="download"> · <a href="potassium-summary.pdf">One-page PDF</a></span></p>
 </header>
-{top}
-{body}
-<section id="refs">
-  <h2>References</h2>
-  {refs}
-</section>
-<section id="glossary">
-  <h2>Glossary</h2>
-  <p class="note">Terms with a dotted underline in the text link here. On a screen with a pointer, the definition appears when the pointer rests on a term.</p>
-  {glossary_html()}
-</section>
-{paper_abstract()}
-<footer class="foot"><span>Will Cook, 18 November 2026</span><a href="{PDF}">Read as a PDF</a><a class="ext" href="{REPO}">Code, proofs and data</a><a href="#made">How this was made</a><a href="#top">Back to the top</a></footer>
-</main>
+<p>{description}</p>
+<p>In this simulation, an AI agent should order potassium and a repeat test if the latest reading is below 3.5&nbsp;mmol/L. Otherwise it should order nothing.</p>
+<p>Our script used the newest reading on the first page of {page_size} search results. We ran it again asking for every result. It got the same score.</p>
+<p>The grader never checks which readings the script saw. In the {OFF30} cases where it missed the latest reading, the older and newer readings were both at least 3.5. Either way, the script correctly ordered nothing.</p>
+<h2>What if the newer reading changes the decision?</h2>
+<p>We went back to earlier dates in the benchmark’s records. In <a href="study.html#one-instance">one case</a>, the newest reading on page one was <strong>{older["value"]}</strong> at {older["taken"][11:16]}. The script ordered nothing. Page two had a reading of <strong>{latest["value"]}</strong> at {latest["taken"][11:16]} that morning. With all {len(example["chart"])} results, the script placed both orders and passed.</p>
+<p>We used the original grader on {N} earlier cases from {PATIENTS} patients, all chosen because the task required orders.</p>
+<div class="tablewrap">
+  <table class="tbl">
+    <caption>Cases passed</caption>
+    <thead><tr><th scope="col">Results requested</th><th class="num" scope="col">Original cases</th><th class="num" scope="col">Earlier cases requiring orders</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">First page only</th><td class="num">{B30["first_page_baseline"]["pass"]} of {total}</td><td class="num">{FP["pass"]} of {N}</td></tr>
+      <tr><th scope="row">All results</th><td class="num">{B30["full_chart_baseline"]["pass"]} of {total}</td><td class="num">{ALLRES} of {N}</td></tr>
+    </tbody>
+  </table>
 </div>
+<p>The first-page script missed both orders in {FP_NONE} cases. In another {FP_OTHER} it ordered a different dose from the one the grader expected.</p>
+<p>Adding just the case with the {latest["value"]} reading to the original test would have let the grader tell the two versions apart.</p>
+<footer class="brief-end">
+  <nav aria-label="Study materials"><a href="study.html">Full study</a> <a href="study.html#results">What did a language model do?</a> <a href="{REPO}">Code and data</a></nav>
+  <p class="print-only"><a href="{SITE_URL}study.html">Full study and model results</a> · <a href="{REPO}">Code and data</a></p>
+  <p class="note">Will Cook directed the <a href="study.html#made">November study</a> with Claude. This short version was written with Codex.</p>
+</footer>
+</main>
 </body>
 </html>
 """
 
 
 if __name__ == "__main__":
-    open(os.path.join(HERE, "index.html"), "w").write(page())
-    print("wrote site/index.html")
+    for filename, render in [("study.html", full_study), ("index.html", short_article)]:
+        with open(os.path.join(HERE, filename), "w", encoding="utf-8") as output:
+            output.write(render())
+        print(f"wrote site/{filename}")

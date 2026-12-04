@@ -17,6 +17,19 @@
     label();
   }
 
+  // Bookmarks made before the short article pointed into the full study at this URL.
+  if (document.querySelector("main.brief")) {
+    function followStudyBookmark() {
+      var id = location.hash.slice(1);
+      if (/^[a-z][\w-]*$/i.test(id) && !document.getElementById(id)) {
+        location.replace("study.html" + location.search + location.hash);
+      }
+    }
+    followStudyBookmark();
+    window.addEventListener("hashchange", followStudyBookmark);
+    return;
+  }
+
   /* ---- the six runs: one shown at a time; #transcript-3 in the address opens the third */
   var tabs = [].slice.call(document.querySelectorAll('.casetabs [role="tab"]'));
   function pick(t, user) {

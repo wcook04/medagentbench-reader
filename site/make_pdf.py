@@ -1,6 +1,10 @@
 """Typeset the page as a paper: site/medagentbench-potassium-task.pdf.
 
   python3 site/make_pdf.py [--keep BUILD_DIR]
+  python3 site/make_pdf.py --short
+
+The short edition prints site/index.html with Chromium and the site's print styles.
+Only the full paper needs Pandoc and Tectonic.
 
 Run `python3 site/build.py` first. Needs Pandoc, Tectonic and the Python package `playwright` with its
 Chromium (`python3 -m playwright install chromium`).
@@ -9,7 +13,7 @@ The PDF is set by LaTeX, the same way as a paper: Pandoc writes the LaTeX and Te
 at 11pt with numbered sections, a structured abstract, numbered references and a glossary. Its text is
 the page's text. The steps:
 
-  1. Chromium opens site/index.html and saves each figure as an image.
+  1. Chromium opens site/study.html and saves each figure as an image.
   2. The article is rewritten in the browser into plain HTML: figures become those images, bars become
      their numbers, interactive controls are removed, and every table is given the column widths it has
      on the page.
@@ -252,8 +256,30 @@ def run(cmd, **kw):
 
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument("--short", action="store_true", help="print the one-page article")
     ap.add_argument("--keep", help="write the intermediate files to this folder and keep them")
     a = ap.parse_args()
+    if a.short:
+        out = SITE / "potassium-summary.pdf"
+        with sync_playwright() as p:
+            browser = p.chromium.launch()
+            page = browser.new_page(color_scheme="light")
+            page.emulate_media(media="print")
+            page.goto((SITE / "index.html").as_uri())
+            page.evaluate("document.fonts.ready")
+            # Printed links must resolve on the public site, including when the PDF is emailed.
+            page.eval_on_selector_all("a[href]", """(links, base) => {
+                for (const link of links) {
+                    const url = new URL(link.getAttribute('href'), base);
+                    // These bookmarks also work on the original single-page site.
+                    link.href = url.href.startsWith(base + 'study.html')
+                        ? base + (url.hash || '#finding') : url.href;
+                }
+            }""", WEB)
+            page.pdf(path=out, prefer_css_page_size=True, tagged=True)
+            browser.close()
+        print("wrote", out)
+        return
     build = pathlib.Path(a.keep) if a.keep else pathlib.Path(tempfile.mkdtemp(prefix="medagentbench-paper-"))
     build.mkdir(parents=True, exist_ok=True)
 
@@ -265,7 +291,7 @@ def main():
             # 780px wide: the article is then about as wide as the printed column, so the text inside the figures
             # comes out near 8pt and the tables are measured at the proportions they will be set in.
             page = browser.new_page(color_scheme="light", device_scale_factor=3, viewport={"width": 780, "height": 900})
-            page.goto(f"http://127.0.0.1:{server.server_address[1]}/index.html", wait_until="networkidle")
+            page.goto(f"http://127.0.0.1:{server.server_address[1]}/study.html", wait_until="networkidle")
             page.evaluate("document.fonts.ready")
             figures = page.evaluate(PREPARE)
             for k in range(1, figures + 1):
@@ -283,7 +309,7 @@ def main():
 
     (build / "abstract.html").write_text(parts["abstract"], encoding="utf-8")
     abstract_md = run(["pandoc", "-f", "html", "-t", "markdown", str(build / "abstract.html")])
-    note = (f'<p><i>This is the PDF edition of the web page at <a href="{WEB}">{WEB.removeprefix("https://").rstrip("/")}</a>, '
+    note = (f'<p><i>This is the PDF edition of the web page at <a href="{WEB}study.html">{WEB.removeprefix("https://")}study.html</a>, '
             f'which has the interactive figures. Code, proofs and data: <a href="{REPO}">{REPO.removeprefix("https://")}</a>. '
             'The analysis and the text were produced with Claude: see <a href="#made">How this was made</a>.</i></p>')
     (build / "paper.html").write_text(note + parts["body"], encoding="utf-8")

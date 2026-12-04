@@ -1,8 +1,8 @@
 # How MedAgentBench's potassium task is evaluated
 
-MedAgentBench's potassium task asks an agent to check a patient's most recent potassium result and, if it is low, to submit two orders. A scripted baseline that reads only the first page of search results passes Stanford's grader on all 30 released instances of the task, although on 12 of them that page does not contain the patient's most recent result: on those 12, an older result leads to the same action. This repository derives 629 further instances from the benchmark's own records, all of which require the orders, and the same baseline passes 299 of them. The outcome expected on each derived instance comes from a Lean specification of the task's instruction, and Lean proved that the reference implementation meets that specification for every list of results.
+A script passed all 30 potassium cases in MedAgentBench even though it missed the patient's latest result in 12 of them. In each of those 12 cases, the older result led to the same decision. We tried the same task at earlier points in the patients' histories to see when reading past the first page would change the score.
 
-**Read the page: [wcook04.github.io/medagentbench-reader](https://wcook04.github.io/medagentbench-reader/)**, or the same text typeset as a [33-page PDF](https://wcook04.github.io/medagentbench-reader/medagentbench-potassium-task.pdf), with an abstract, numbered tables and figures, the references and the glossary. This is a prototype. No one outside the study has reviewed it, and corrections are welcome as issues on this repository.
+[Short article](https://wcook04.github.io/medagentbench-reader/) · [One-page PDF](site/potassium-summary.pdf) · [Full study](https://wcook04.github.io/medagentbench-reader/study.html) · [Full PDF](site/medagentbench-potassium-task.pdf)
 
 [MedAgentBench](https://doi.org/10.1056/AIdbp2500144) (Jiang and coauthors, Stanford) evaluates language-model agents on clinical tasks in a simulated electronic health record. Its potassium replacement task, task 9, has 30 instances, and on 29 of them Stanford's grader requires no order. This repository follows that one task from its instruction to its grading code. The page in `site/` reports the results, and every number on it is read from `results/*.json`.
 
@@ -49,7 +49,7 @@ Asked to write the whole task once as a Python program from the task text and th
 | `study/whole_task.py` | Asks the model for a program that does the whole task with the agent's tools, and scores each program on every derived instance. |
 | `study/programs.py` | An earlier experiment, not on the page: the model writes the dose calculation alone as a Python function, and each function is compared with the reference implementation. |
 | `results/` | Aggregate results. `results/runs_table.csv` has one row per model run in the main conditions, with its searches, its verdicts and its class in the error analysis, and no patient values. `results/whole_task_programs/` and `results/programs/` hold the model-written programs, unedited. |
-| `site/` | The page and its build script, `site/build.py`. `site/make_pdf.py` typesets the page's text as `site/medagentbench-potassium-task.pdf`: Chromium saves each figure as an image, Pandoc converts the article to LaTeX with `site/paper_preamble.tex`, and Tectonic sets the PDF. |
+| `site/` | `python3 site/build.py` builds the short article (`index.html`) and the full study (`study.html`). With Python Playwright and Chromium installed, `python3 site/make_pdf.py --short` prints `potassium-summary.pdf`. Without the flag it typesets the full study as `medagentbench-potassium-task.pdf` using Pandoc, `paper_preamble.tex` and Tectonic. |
 
 ## What is not in the repository
 
@@ -96,4 +96,4 @@ The scripts find the benchmark checkout and the grader file through `MEDAGENTBEN
 
 The scripts, the Lean files and the text of the page are released under the Apache License 2.0 (`LICENSE`). Two things in this repository come from MedAgentBench and are not covered by that licence: the task's instruction and context, which the page quotes, and the potassium values in `results/worked_examples.json`. The fonts in `site/fonts/` are under the SIL Open Font License, and their licence texts are in that folder.
 
-Directed by Will Cook. The Lean files, the scripts and the page were written with Claude. The page was then checked by further instances of Claude that had not written it. No one outside the study has reviewed it.
+Will Cook directed the study. The Lean files, the study scripts and the full report were written with Claude. Further instances of Claude checked the report. The short article was written with Codex. No one outside the study has reviewed it. Corrections are welcome as issues on this repository.

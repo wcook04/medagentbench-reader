@@ -17,15 +17,14 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: '3.12'
-      # The page is rebuilt from results/ and must equal the committed page.
-      - name: Rebuild the page from the results files
+      - name: Rebuild both articles from the results files
         run: |
           python3 site/build.py
-          git diff --exit-code -- site/index.html
+          git diff --exit-code -- site/index.html site/study.html
       - name: Collect the files the page loads
         run: |
           mkdir _site
-          cp site/index.html site/*.css site/*.js site/*.svg site/*.pdf _site/
+          cp site/index.html site/study.html site/*.css site/*.js site/*.svg site/*.pdf _site/
           cp -r site/fonts _site/fonts
           touch _site/.nojekyll
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9
