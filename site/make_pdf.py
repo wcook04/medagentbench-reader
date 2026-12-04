@@ -269,12 +269,7 @@ def main():
             page.evaluate("document.fonts.ready")
             # Printed links must resolve on the public site, including when the PDF is emailed.
             page.eval_on_selector_all("a[href]", """(links, base) => {
-                for (const link of links) {
-                    const url = new URL(link.getAttribute('href'), base);
-                    // These bookmarks also work on the original single-page site.
-                    link.href = url.href.startsWith(base + 'study.html')
-                        ? base + (url.hash || '#finding') : url.href;
-                }
+                for (const link of links) link.href = new URL(link.getAttribute('href'), base);
             }""", WEB)
             page.pdf(path=out, prefer_css_page_size=True, tagged=True)
             browser.close()

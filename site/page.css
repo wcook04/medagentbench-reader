@@ -61,6 +61,8 @@ body { font-family: var(--font-serif); font-size: 1.1875rem; line-height: 1.62; 
 @media (max-width: 420px) { .lockup { gap: 0.5rem; } .lockup__owner { font-size: 0.95rem; } }
 .lockup__name { color: var(--ink); text-decoration: none; font-family: var(--font-serif); font-size: 1.0625rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .top__tools { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-ui); }
+.edition { flex: none; margin-right: 8px; padding: 7px 12px; border-radius: 6px; background: var(--ink); color: var(--ground); font-weight: 600; text-decoration: none; white-space: nowrap; }
+.edition:hover { background: var(--ink-2); color: var(--ground); }
 .top__link { color: var(--ink-2); text-decoration: none; padding: 6px 10px; border-radius: 4px; }
 .top__link:hover { color: var(--ink); background: var(--hover-wash); }
 .theme { min-height: 32px; padding: 0 10px; border: 1px solid var(--rule-strong); background: none; border-radius: 6px; font: inherit; color: var(--ink-2); cursor: pointer; margin-left: 6px; }
@@ -405,15 +407,44 @@ a.term:hover, a.term:focus-visible { color: var(--ink); text-decoration-color: v
   .m__p { text-align: left; }
   .tbl--main th, .tbl--main thead th:not(.num) { width: auto; }
 }
-/* ---- print: the typeset PDF made by site/make_pdf.py. A4, one column, light colours, every run shown. */
+@media (max-width: 610px) {
+  .lockup__rule, .lockup__name { display: none; }
+  .top__in { gap: 4px; }
+  .edition { padding: 7px 9px; margin-right: 2px; }
+}
+@media (max-width: 390px) {
+  .top:has(.top__toc) .lockup__owner { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
 /* The short article uses the study's text column without the contents sidebar. */
 .brief { width: min(var(--col), 100% - 32px); margin: 0 auto; }
-.brief .head { margin-bottom: 24px; }
-.brief .tbl th { min-width: 0; }
-.brief .tbl .num { padding: 9px 0 9px 12px; }
+.brief .head { margin-bottom: 24px; padding-bottom: 20px; border-bottom: 1px solid var(--rule); }
+.brief .subtitle { margin: 16px 0; }
+.brief .tbl { table-layout: fixed; }
+.brief .tbl th, .brief .tbl td { min-width: 0; padding: 12px 0 12px 18px; vertical-align: middle; }
+.brief .tbl th:first-child { padding-left: 0; width: 30%; }
+.brief .readings { margin: 0 0 22px; }
+.brief .readings td:nth-child(2) { font-variant-numeric: tabular-nums; }
+.brief .readings th:nth-child(2) { width: 30%; }
+.brief .m { grid-template-columns: 1fr auto; gap: 6px; align-items: baseline; }
+.brief .m__n { text-align: left; }
+.brief .m__p { font-size: var(--t-label); }
+.brief .m__track { grid-row: 2; grid-column: 1 / -1; height: 7px; background: var(--rule); }
+.brief .m__fill { background: var(--ink-2); }
+.brief .m--hot .m__fill { background: var(--lit); }
+.brief .m--hot .m__n b { color: var(--lit); }
+@media (max-width: 540px) {
+  .brief .tbl th, .brief .tbl td { padding-left: 10px; }
+  .brief .m__p { display: none; }
+}
 .brief-end { margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--rule); }
-.brief-end nav { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-bottom: 14px; font: 500 var(--t-small)/1.45 var(--font-sans); }
+.brief-end nav { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 20px; margin-bottom: 14px; font: 500 var(--t-small)/1.45 var(--font-sans); }
 .brief-end .note { max-width: none; }
+@media (max-width: 460px) {
+  .brief-end nav .btn { flex-basis: 100%; text-align: center; }
+  .brief-end nav { justify-content: center; }
+}
+/* ---- print */
 .print-only { display: none; }
 @media print {
   @page { size: A4; margin: 19mm 22mm 20mm 22mm; }
@@ -423,11 +454,18 @@ a.term:hover, a.term:focus-visible { color: var(--ink); text-decoration-color: v
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .top, .toc, .theme, .skip, .actions, .casetabs, .map__bar, .map__panel, .term-tip, .foot { display: none !important; }
   .print-only { display: block; }
-  .brief { width: 100%; }
-  .brief .head, .brief p { margin-bottom: 10pt; }
-  .brief h2 { margin: 16pt 0 8pt; }
-  .brief .tablewrap { margin: 12pt 0; }
-  .brief-end { margin-top: 14pt; padding-top: 10pt; }
+  .brief { width: 100%; font-size: 11pt; line-height: 1.36; }
+  .brief .head { padding-bottom: 5pt; }
+  .brief .head .byline { margin: 0; }
+  .brief .subtitle { font-size: 12pt; margin-top: 6pt; }
+  .brief .tbl th, .brief .tbl td, .brief .m__p { font-size: 10pt; }
+  .brief .tbl th, .brief .tbl td { padding-block: 4pt; }
+  .brief .readings { margin-bottom: 9pt; }
+  .brief .tablewrap { margin: 6pt 0 9pt; }
+  .brief .note { font-size: 9pt; }
+  .brief .head, .brief p { margin-bottom: 7pt; }
+  .brief h2 { margin: 11pt 0 6pt; }
+  .brief-end { margin-top: 10pt; padding-top: 7pt; }
   .brief-end nav, .brief .download { display: none; }
   .brief-end a, .brief p a { text-decoration: underline; }
   .layout { display: block; max-width: none; padding: 0; }

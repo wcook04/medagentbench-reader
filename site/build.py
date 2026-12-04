@@ -823,7 +823,7 @@ def full_study():
                    f"and {FP['pass']} of {N} instances derived from the benchmark’s own records.")
     links = ('<a class="top__link top__toc" href="#contents">Contents</a><a class="top__link" href="#abstract">Summary</a>'
              '<a class="top__link" href="#results">Model results</a><a class="top__link" href="#transcripts">Six runs</a>')
-    return f"""{page_header(title, description, links)}
+    return f"""{page_header(title, description, links, full=True)}
 
 <div class="layout">
 <nav class="toc" id="contents" aria-label="Contents"><details open><summary class="toc__h">Contents</summary><ol>{toc}</ol></details></nav>
@@ -834,7 +834,7 @@ def full_study():
   <p class="byline">Will Cook, 18 November 2026</p>
   <p class="byline byline--note">The analysis and the text were produced with Claude: see <a href="#made">How this was made</a>.</p>
   <p class="byline byline--note print-only">Web version, with the interactive figures: <a href="{SITE_URL}study.html">wcook04.github.io/medagentbench-reader/study.html</a>. Code, proofs and data: <a href="{REPO}">github.com/wcook04/medagentbench-reader</a>.</p>
-  <p class="actions"><a class="btn btn--primary" href="index.html">Short version</a><a class="btn" href="#abstract">Summary of the study</a><a class="btn" href="#transcripts">Six runs, step by step</a><a class="btn" href="{PDF}">Read as a PDF</a><a class="btn ext" href="{REPO}">Code, proofs and data</a></p>
+  <p class="actions"><a class="btn btn--primary" href="{PDF}">Full study PDF</a><a class="btn" href="#abstract">Summary of the study</a><a class="btn" href="#transcripts">Six runs, step by step</a><a class="btn ext" href="{REPO}">Code, proofs and data</a></p>
 </header>
 {top}
 {body}
@@ -856,7 +856,9 @@ def full_study():
 """
 
 
-def page_header(title, description, links):
+def page_header(title, description, links="", *, full=False):
+    other_version = ('<a class="edition" href="index.html">← Short version</a>' if full else
+                     '<a class="edition" href="study.html">Full study →</a>')
     return f"""<!doctype html>
 <html lang="en-GB">
 <head>
@@ -889,46 +891,55 @@ try {{
     <span class="lockup__rule" aria-hidden="true"></span>
     <a class="lockup__name" href="#top">MedAgentBench<span class="lockup__detail">’s potassium task</span></a>
   </span>
-  <span class="top__tools">
+  <nav class="top__tools" aria-label="Article navigation">
 {links}
+    {other_version}
     <button type="button" class="theme" id="theme" aria-label="Switch between day and night colours">Night</button>
-  </span>
+  </nav>
 </div></header>"""
 
 
 def short_article():
     example, page_size, older, latest = worked_case()
     total = B30["instances"]
+    first_only = REL["by_search"]["searched_K_and_read_the_first_page_only"]["runs"]
     title = "Does a perfect score mean the agent found the latest potassium result?"
     description = (f"A script passed all {total} potassium cases in MedAgentBench even though it missed "
                    f"the patient’s latest result in {OFF30} of them.")
-    return f"""{page_header(title, description, '')}
+    return f"""{page_header(title, description)}
 <main class="brief" id="main">
 <header class="head" id="top">
   <h1>{title}</h1>
+  <p class="subtitle">{description}</p>
   <p class="byline">Will Cook · 4 December 2026<span class="download"> · <a href="potassium-summary.pdf">One-page PDF</a></span></p>
 </header>
-<p>{description}</p>
-<p>In this simulation, an AI agent should order potassium and a repeat test if the latest reading is below 3.5&nbsp;mmol/L. Otherwise it should order nothing.</p>
-<p>Our script used the newest reading on the first page of {page_size} search results. We ran it again asking for every result. It got the same score.</p>
-<p>The grader never checks which readings the script saw. In the {OFF30} cases where it missed the latest reading, the older and newer readings were both at least 3.5. Either way, the script correctly ordered nothing.</p>
+<p>In this simulation, an AI agent should order potassium and a repeat test if the patient’s latest reading is below 3.5&nbsp;mmol/L. Otherwise it should order nothing.</p>
+<p>A search lists {page_size} results per page in order of record ID. We ran the same script twice, once using the newest reading on page one and once using the newest across all pages.</p>
+<p>Why did both pass? In the {OFF30} cases where the script missed the latest reading, the newest reading on page one was always at least 3.5. So was the patient’s latest reading. Either way, the script correctly ordered nothing.</p>
 <h2>What if the newer reading changes the decision?</h2>
-<p>We went back to earlier dates in the benchmark’s records. In <a href="study.html#one-instance">one case</a>, the newest reading on page one was <strong>{older["value"]}</strong> at {older["taken"][11:16]}. The script ordered nothing. Page two had a reading of <strong>{latest["value"]}</strong> at {latest["taken"][11:16]} that morning. With all {len(example["chart"])} results, the script placed both orders and passed.</p>
-<p>We used the original grader on {N} earlier cases from {PATIENTS} patients, all chosen because the task required orders.</p>
+<p>We went back to earlier dates in the benchmark’s records. For <a href="study.html#one-instance">one patient</a>, a later reading on page two fell below 3.5.</p>
+<table class="tbl readings">
+  <thead><tr><th scope="col">Search results</th><th scope="col">Latest reading seen</th><th scope="col">What the script did</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Page one only</th><td><strong>{older["value"]}</strong> at {older["taken"][11:16]}</td><td>Ordered nothing and failed</td></tr>
+    <tr><th scope="row">All {len(example["chart"])} results</th><td><strong>{latest["value"]}</strong> at {latest["taken"][11:16]}</td><td>Placed both orders and passed</td></tr>
+  </tbody>
+</table>
+<p>That one case would have distinguished the two versions. Across {PATIENTS} patients, we found {N} earlier cases where the task required orders.</p>
 <div class="tablewrap">
   <table class="tbl">
-    <caption>Cases passed</caption>
-    <thead><tr><th scope="col">Results requested</th><th class="num" scope="col">Original cases</th><th class="num" scope="col">Earlier cases requiring orders</th></tr></thead>
+    <thead><tr><th scope="col">Cases the script passed</th><th scope="col">First page only</th><th scope="col">All results</th></tr></thead>
     <tbody>
-      <tr><th scope="row">First page only</th><td class="num">{B30["first_page_baseline"]["pass"]} of {total}</td><td class="num">{FP["pass"]} of {N}</td></tr>
-      <tr><th scope="row">All results</th><td class="num">{B30["full_chart_baseline"]["pass"]} of {total}</td><td class="num">{ALLRES} of {N}</td></tr>
+      <tr><th scope="row">Original cases</th><td>{meter(B30["first_page_baseline"]["pass"], total)}</td><td>{meter(B30["full_chart_baseline"]["pass"], total)}</td></tr>
+      <tr><th scope="row">Earlier cases requiring orders</th><td>{meter(FP["pass"], N, "m--hot")}</td><td>{meter(ALLRES, N)}</td></tr>
     </tbody>
   </table>
 </div>
-<p>The first-page script missed both orders in {FP_NONE} cases. In another {FP_OTHER} it ordered a different dose from the one the grader expected.</p>
-<p>Adding just the case with the {latest["value"]} reading to the original test would have let the grader tell the two versions apart.</p>
+<p>The first-page script failed {FP_FAIL} cases under the original grader. It missed both orders in {FP_NONE} and ordered a different dose from the one required in {FP_OTHER}.</p>
+<h2>Did a language model also stop at page one?</h2>
+<p>With the same search order, {MODEL} requested only the first page in <a href="study.html#results"><strong>{first_only} of {N} runs</strong></a>. For <a href="study.html#transcript-1">the patient above</a>, it missed the {latest["value"]} reading and ordered nothing.</p>
 <footer class="brief-end">
-  <nav aria-label="Study materials"><a href="study.html">Full study</a> <a href="study.html#results">What did a language model do?</a> <a href="{REPO}">Code and data</a></nav>
+  <nav aria-label="Study materials"><a class="btn btn--primary" href="study.html">Read the full study →</a> <a href="study.html#transcripts">Six model runs</a> <a href="{REPO}">Code and data</a></nav>
   <p class="print-only"><a href="{SITE_URL}study.html">Full study and model results</a> · <a href="{REPO}">Code and data</a></p>
   <p class="note">Will Cook directed the <a href="study.html#made">November study</a> with Claude. This short version was written with Codex.</p>
 </footer>

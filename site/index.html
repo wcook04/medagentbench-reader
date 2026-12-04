@@ -30,37 +30,45 @@ try {
     <span class="lockup__rule" aria-hidden="true"></span>
     <a class="lockup__name" href="#top">MedAgentBench<span class="lockup__detail">’s potassium task</span></a>
   </span>
-  <span class="top__tools">
+  <nav class="top__tools" aria-label="Article navigation">
 
+    <a class="edition" href="study.html">Full study →</a>
     <button type="button" class="theme" id="theme" aria-label="Switch between day and night colours">Night</button>
-  </span>
+  </nav>
 </div></header>
 <main class="brief" id="main">
 <header class="head" id="top">
   <h1>Does a perfect score mean the agent found the latest potassium result?</h1>
+  <p class="subtitle">A script passed all 30 potassium cases in MedAgentBench even though it missed the patient’s latest result in 12 of them.</p>
   <p class="byline">Will Cook · 4 December 2026<span class="download"> · <a href="potassium-summary.pdf">One-page PDF</a></span></p>
 </header>
-<p>A script passed all 30 potassium cases in MedAgentBench even though it missed the patient’s latest result in 12 of them.</p>
-<p>In this simulation, an AI agent should order potassium and a repeat test if the latest reading is below 3.5&nbsp;mmol/L. Otherwise it should order nothing.</p>
-<p>Our script used the newest reading on the first page of 20 search results. We ran it again asking for every result. It got the same score.</p>
-<p>The grader never checks which readings the script saw. In the 12 cases where it missed the latest reading, the older and newer readings were both at least 3.5. Either way, the script correctly ordered nothing.</p>
+<p>In this simulation, an AI agent should order potassium and a repeat test if the patient’s latest reading is below 3.5&nbsp;mmol/L. Otherwise it should order nothing.</p>
+<p>A search lists 20 results per page in order of record ID. We ran the same script twice, once using the newest reading on page one and once using the newest across all pages.</p>
+<p>Why did both pass? In the 12 cases where the script missed the latest reading, the newest reading on page one was always at least 3.5. So was the patient’s latest reading. Either way, the script correctly ordered nothing.</p>
 <h2>What if the newer reading changes the decision?</h2>
-<p>We went back to earlier dates in the benchmark’s records. In <a href="study.html#one-instance">one case</a>, the newest reading on page one was <strong>3.9</strong> at 09:04. The script ordered nothing. Page two had a reading of <strong>2.8</strong> at 10:15 that morning. With all 28 results, the script placed both orders and passed.</p>
-<p>We used the original grader on 629 earlier cases from 59 patients, all chosen because the task required orders.</p>
+<p>We went back to earlier dates in the benchmark’s records. For <a href="study.html#one-instance">one patient</a>, a later reading on page two fell below 3.5.</p>
+<table class="tbl readings">
+  <thead><tr><th scope="col">Search results</th><th scope="col">Latest reading seen</th><th scope="col">What the script did</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Page one only</th><td><strong>3.9</strong> at 09:04</td><td>Ordered nothing and failed</td></tr>
+    <tr><th scope="row">All 28 results</th><td><strong>2.8</strong> at 10:15</td><td>Placed both orders and passed</td></tr>
+  </tbody>
+</table>
+<p>That one case would have distinguished the two versions. Across 59 patients, we found 629 earlier cases where the task required orders.</p>
 <div class="tablewrap">
   <table class="tbl">
-    <caption>Cases passed</caption>
-    <thead><tr><th scope="col">Results requested</th><th class="num" scope="col">Original cases</th><th class="num" scope="col">Earlier cases requiring orders</th></tr></thead>
+    <thead><tr><th scope="col">Cases the script passed</th><th scope="col">First page only</th><th scope="col">All results</th></tr></thead>
     <tbody>
-      <tr><th scope="row">First page only</th><td class="num">30 of 30</td><td class="num">299 of 629</td></tr>
-      <tr><th scope="row">All results</th><td class="num">30 of 30</td><td class="num">629 of 629</td></tr>
+      <tr><th scope="row">Original cases</th><td><span class="m "><span class="m__track" aria-hidden="true"><span class="m__fill" style="width:100.0%"></span></span><span class="m__n"><b>30</b> of 30</span><span class="m__p">100%</span></span></td><td><span class="m "><span class="m__track" aria-hidden="true"><span class="m__fill" style="width:100.0%"></span></span><span class="m__n"><b>30</b> of 30</span><span class="m__p">100%</span></span></td></tr>
+      <tr><th scope="row">Earlier cases requiring orders</th><td><span class="m m--hot"><span class="m__track" aria-hidden="true"><span class="m__fill" style="width:47.5%"></span></span><span class="m__n"><b>299</b> of 629</span><span class="m__p">48%</span></span></td><td><span class="m "><span class="m__track" aria-hidden="true"><span class="m__fill" style="width:100.0%"></span></span><span class="m__n"><b>629</b> of 629</span><span class="m__p">100%</span></span></td></tr>
     </tbody>
   </table>
 </div>
-<p>The first-page script missed both orders in 248 cases. In another 82 it ordered a different dose from the one the grader expected.</p>
-<p>Adding just the case with the 2.8 reading to the original test would have let the grader tell the two versions apart.</p>
+<p>The first-page script failed 330 cases under the original grader. It missed both orders in 248 and ordered a different dose from the one required in 82.</p>
+<h2>Did a language model also stop at page one?</h2>
+<p>With the same search order, DeepSeek V4.1 Flash requested only the first page in <a href="study.html#results"><strong>542 of 629 runs</strong></a>. For <a href="study.html#transcript-1">the patient above</a>, it missed the 2.8 reading and ordered nothing.</p>
 <footer class="brief-end">
-  <nav aria-label="Study materials"><a href="study.html">Full study</a> <a href="study.html#results">What did a language model do?</a> <a href="https://github.com/wcook04/medagentbench-reader">Code and data</a></nav>
+  <nav aria-label="Study materials"><a class="btn btn--primary" href="study.html">Read the full study →</a> <a href="study.html#transcripts">Six model runs</a> <a href="https://github.com/wcook04/medagentbench-reader">Code and data</a></nav>
   <p class="print-only"><a href="https://wcook04.github.io/medagentbench-reader/study.html">Full study and model results</a> · <a href="https://github.com/wcook04/medagentbench-reader">Code and data</a></p>
   <p class="note">Will Cook directed the <a href="study.html#made">November study</a> with Claude. This short version was written with Codex.</p>
 </footer>
